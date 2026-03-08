@@ -1,0 +1,357 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Generator Struk SPBU Thermal</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+
+body{
+background:#f0f0f0;
+font-family:Arial, sans-serif;
+display:flex;
+justify-content:center;
+padding:25px;
+transition:0.3s;
+}
+
+.container{
+width:400px;
+}
+
+/* FORM */
+
+form{
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 4px 15px rgba(0,0,0,0.2);
+margin-bottom:20px;
+}
+
+.form-group{
+margin-bottom:10px;
+}
+
+label{
+font-weight:bold;
+font-size:14px;
+display:block;
+margin-bottom:3px;
+}
+
+input{
+width:100%;
+padding:8px;
+border-radius:5px;
+border:1px solid #ccc;
+}
+
+button{
+width:100%;
+padding:10px;
+border:none;
+border-radius:6px;
+margin-top:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.preview{
+background:#2ecc71;
+color:white;
+}
+
+.pdf{
+background:#3498db;
+color:white;
+}
+
+.jpg{
+background:#e67e22;
+color:white;
+}
+
+.darkbtn{
+background:#333;
+color:white;
+margin-bottom:10px;
+}
+
+/* RECEIPT THERMAL */
+
+.receipt{
+background:white;
+width:302px;
+padding:10px;
+font-family:"Courier New", monospace;
+font-size:13px;
+line-height:1.5;
+letter-spacing:0.3px;
+display:none;
+}
+
+.center{
+text-align:center;
+}
+
+.row{
+display:flex;
+justify-content:space-between;
+}
+
+.bold{
+font-weight:bold;
+}
+
+.spbu{
+font-size:17px;
+font-weight:bold;
+}
+
+/* DARK MODE */
+
+.dark{
+background:#121212;
+color:white;
+}
+
+.dark form{
+background:#1e1e1e;
+}
+
+.dark input{
+background:#2a2a2a;
+color:white;
+border:1px solid #555;
+}
+
+.dark .receipt{
+background:#1e1e1e;
+color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<button class="darkbtn" onclick="toggleDark()">Dark Mode</button>
+
+<form onsubmit="return false">
+
+<div class="form-group">
+<label>SPBU No</label>
+<input id="spbu">
+</div>
+
+<div class="form-group">
+<label>Alamat</label>
+<input id="alamat">
+</div>
+
+<div class="form-group">
+<label>Kode Pos</label>
+<input id="kodepos">
+</div>
+
+<div class="form-group">
+<label>Tanggal</label>
+<input id="tanggal">
+</div>
+
+<div class="form-group">
+<label>Jam</label>
+<input id="jam">
+</div>
+
+<div class="form-group">
+<label>Receipt No</label>
+<input id="receipt">
+</div>
+
+<div class="form-group">
+<label>Pump No</label>
+<input id="pump">
+</div>
+
+<div class="form-group">
+<label>Grade</label>
+<input id="grade">
+</div>
+
+<div class="form-group">
+<label>Volume (Liter)</label>
+<input id="volume" type="number" oninput="autoHitung()">
+</div>
+
+<div class="form-group">
+<label>Harga / Liter</label>
+<input id="price" type="number" oninput="autoHitung()">
+</div>
+
+<div class="form-group">
+<label>Total</label>
+<input id="totalView" readonly>
+</div>
+
+<button class="preview" onclick="buatStruk()">Tampilkan Struk</button>
+<button class="pdf" onclick="savePDF()">Export PDF</button>
+<button class="jpg" onclick="saveJPG()">Export JPG</button>
+
+</form>
+
+
+<div class="receipt" id="output">
+
+<div class="spbu center" id="o_spbu"></div>
+<div class="center" id="o_alamat"></div>
+
+<br>
+
+<div>PALANGKARAYA</div>
+<div>KALTENG</div>
+<div id="o_kodepos"></div>
+
+<br>
+
+<div class="row">
+<span id="o_tanggal"></span>
+<span id="o_jam"></span>
+</div>
+
+<div>Receipt No: <span id="o_receipt"></span></div>
+
+<br>
+
+<div class="row"><span>Pump No.</span><span id="o_pump"></span></div>
+<div class="row"><span>Grade</span><span id="o_grade"></span></div>
+<div class="row"><span>Volume(L)</span><span id="o_volume"></span></div>
+<div class="row"><span>Unit Price(Rp./L)</span><span id="o_price"></span></div>
+
+<div class="row bold">
+<span>Amount(Rp.)</span>
+<span id="o_total"></span>
+</div>
+
+<br>
+
+<div class="center">TERIMA KASIH SELAMAT JALAN</div>
+<div class="center">SEMOGA SAMPAI TUJUAN</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+function rupiah(n){
+return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,".")
+}
+
+/* AUTO HITUNG */
+
+function autoHitung(){
+
+let volume=parseFloat(document.getElementById("volume").value)||0
+let price=parseFloat(document.getElementById("price").value)||0
+
+let total=volume*price
+
+document.getElementById("totalView").value=rupiah(total)
+
+}
+
+/* BUAT STRUK */
+
+function buatStruk(){
+
+let volume=parseFloat(document.getElementById("volume").value)||0
+let price=parseFloat(document.getElementById("price").value)||0
+let total=volume*price
+
+document.getElementById("o_spbu").innerText="SPBU "+document.getElementById("spbu").value
+document.getElementById("o_alamat").innerText=document.getElementById("alamat").value
+document.getElementById("o_kodepos").innerText=document.getElementById("kodepos").value
+
+document.getElementById("o_tanggal").innerText=document.getElementById("tanggal").value
+document.getElementById("o_jam").innerText=document.getElementById("jam").value
+
+document.getElementById("o_receipt").innerText=document.getElementById("receipt").value
+
+document.getElementById("o_pump").innerText=document.getElementById("pump").value
+document.getElementById("o_grade").innerText=document.getElementById("grade").value
+
+document.getElementById("o_volume").innerText=volume.toFixed(2)
+document.getElementById("o_price").innerText=rupiah(price)
+document.getElementById("o_total").innerText=rupiah(total)
+
+document.getElementById("output").style.display="block"
+
+}
+
+/* DARK MODE */
+
+function toggleDark(){
+document.body.classList.toggle("dark")
+}
+
+/* EXPORT JPG */
+
+function saveJPG(){
+
+html2canvas(document.getElementById("output"),{
+scale:4,
+backgroundColor:"#ffffff"
+}).then(canvas=>{
+
+let link=document.createElement("a")
+link.download="struk_spbu.jpg"
+link.href=canvas.toDataURL("image/jpeg",1.0)
+link.click()
+
+})
+
+}
+
+/* EXPORT PDF */
+
+function savePDF(){
+
+html2canvas(document.getElementById("output"),{
+scale:4,
+backgroundColor:"#ffffff"
+}).then(canvas=>{
+
+const imgData=canvas.toDataURL("image/jpeg",1.0)
+
+const {jsPDF}=window.jspdf
+
+const pdf=new jsPDF({
+orientation:"portrait",
+unit:"mm",
+format:[80,200]
+})
+
+let width=80
+let height=canvas.height*width/canvas.width
+
+pdf.addImage(imgData,"JPEG",0,0,width,height)
+pdf.save("struk_spbu.pdf")
+
+})
+
+}
+
+</script>
+
+</body>
+</html>
+```
